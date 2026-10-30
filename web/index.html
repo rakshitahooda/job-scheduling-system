@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Job Scheduling Lab</title>
+<style>
+:root{--bg:#ffffff;--fg:#1a1d21;--muted:#5f6b76;--card:#f5f7fa;--line:#dde3ea;--accent:#2563eb;--accent-fg:#ffffff;--ok:#16a34a;--skip:#d3d9e0;--skip-fg:#5f6b76;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--fg:#e8eaed;--muted:#9aa5b1;--card:#1d2226;--line:#2f373e;--accent:#5b9bff;--accent-fg:#0b1220;--ok:#34d399;--skip:#2f3941;--skip-fg:#9aa5b1;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:7px 12px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 4px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 8px;color:var(--muted)}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:0 4px 4px}
+td{padding:2px 4px}
+input{width:100%;min-width:48px;font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+input:focus{outline:2px solid var(--accent);outline-offset:0}
+.x{border:none;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 6px}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:6px 12px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+.warn{color:var(--warn);font-size:13px;margin:8px 0 0}
+svg{width:100%;height:auto;display:block}
+svg text{font:12px system-ui,sans-serif;fill:var(--fg)}
+.grid{stroke:var(--line);stroke-width:1}
+.tick{fill:var(--muted)!important;font-size:11px!important}
+.bar.on{fill:var(--accent)}
+.bar.off{fill:var(--skip)}
+.bar.empty{fill:none;stroke:var(--line);stroke-dasharray:4 3}
+.bar-label.on{fill:var(--accent-fg)!important;font-weight:600}
+.bar-label.off{fill:var(--skip-fg)!important}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+details summary{cursor:pointer;font-weight:600;font-size:14px}
+ol.log{margin:8px 0 0;padding-left:22px;font-size:13px}
+ol.log li{margin:2px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:13px}
+.chip{background:var(--skip);color:var(--skip-fg);border-radius:6px;padding:1px 8px}
+.dp{overflow-x:auto;font-size:12px}
+.dp table td,.dp table th{border:1px solid var(--line);padding:3px 8px;text-align:center}
+</style>
+</head>
+<body>
+<h1>Job Scheduling Lab</h1>
+<p class="sub">Edit the jobs, and the schedule updates instantly.</p>
+
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="card" id="intro"></div>
+<div class="card">
+  <div id="tableWrap"></div>
+  <div class="row-actions">
+    <button class="btn" id="add">+ Add job</button>
+    <button class="btn" id="rand">Random</button>
+    <button class="btn" id="reset">Reset sample</button>
+  </div>
+  <div class="warn" id="warn"></div>
+</div>
+<div class="stats" id="stats"></div>
+<div class="card"><h2>Schedule</h2><div id="chart"></div><div class="legend" id="legend"></div></div>
+<div class="card" id="extra" hidden></div>
+<div class="card"><details open><summary>Step-by-step decisions</summary><ol class="log" id="log"></ol></details></div>
+
+<script>
+// ALGO-START
+function runSeq(jobs){
+  const log=[];
+  const maxS=Math.max(0,...jobs.map(j=>j.d));
+  const par=Array.from({length:maxS+1},(_,i)=>i);
+  const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;};
+  const slots=Array(maxS+1).fill(null);
+  const rejected=[];
+  let total=0;
+  [...jobs].sort((a,b)=>b.p-a.p).forEach(j=>{
+    const s=j.d<1?0:find(Math.min(j.d,maxS));
+    if(s>0){slots[s]=j;par[s]=s-1;total+=j.p;
+      log.push(`${j.id} (profit ${j.p}, deadline ${j.d}) → placed in slot ${s}`);}
+    else{rejected.push(j);
+      log.push(`${j.id} (profit ${j.p}, deadline ${j.d}) → rejected, no free slot up to ${j.d}`);}
+  });
+  return {slots,total,rejected,log,maxS,count:slots.filter(Boolean).length};
+}
+function runAct(ivs){
+  const sorted=[...ivs].sort((a,b)=>a.e-b.e||a.s-b.s);
+  let last=-Infinity;
+  const chosen=[],log=[];
+  for(const v of sorted){
+    if(v.s>=last){chosen.push(v);last=v.e;
+      log.push(`${v.id} [${v.s}, ${v.e}) → picked, finishes earliest among jobs that fit`);}
+    else log.push(`${v.id} [${v.s}, ${v.e}) → skipped, starts before the last pick ends at ${last}`);
+  }
+  return {chosen,log,total:chosen.reduce((a,v)=>a+v.p,0)};
+}
+function runWis(ivs){
+  const jobs=[...ivs].sort((a,b)=>a.e-b.e||a.s-b.s);
+  const n=jobs.length,ends=jobs.map(j=>j.e);
+  const p=jobs.map((j,i)=>{let lo=0,hi=i;while(lo<hi){const m=(lo+hi)>>1;if(ends[m]<=j.s)lo=m+1;else hi=m;}return lo;});
+  const dp=Array(n+1).fill(0),log=[];
+  for(let i=1;i<=n;i++){
+    const take=jobs[i-1].p+dp[p[i-1]],skip=dp[i-1];
+    dp[i]=Math.max(skip,take);
+    log.push(`${jobs[i-1].id}: take = ${jobs[i-1].p} + dp[${p[i-1]}] = ${take}, skip = ${skip} → dp[${i}] = ${dp[i]}`);
+  }
+  const chosen=[];let i=n;
+  while(i>0){if(jobs[i-1].p+dp[p[i-1]]>dp[i-1]){chosen.push(jobs[i-1]);i=p[i-1];}else i--;}
+  chosen.reverse();
+  return {jobs,p,dp,chosen,total:dp[n],log};
+}
+// ALGO-END
+
+const MODES={
+  seq:{label:"Job sequencing",title:"Job Sequencing with Deadlines",tech:"Greedy + disjoint set",time:"O(n log n)",
+    blurb:"Every job takes one time unit and must finish by its deadline. Take jobs from highest profit down and put each in the latest free slot before its deadline.",
+    cols:[{k:"id",label:"Job",t:"text"},{k:"d",label:"Deadline",t:"number"},{k:"p",label:"Profit",t:"number"}],prefix:"",
+    sample:[["A",2,100],["B",1,19],["C",2,27],["D",1,25],["E",3,15]]},
+  act:{label:"Activity selection",title:"Activity Selection",tech:"Greedy by earliest finish",time:"O(n log n)",
+    blurb:"Pick the largest number of jobs that do not overlap. Always take the job that finishes first among those that still fit.",
+    cols:[{k:"id",label:"Job",t:"text"},{k:"s",label:"Start",t:"number"},{k:"e",label:"End",t:"number"}],prefix:"T",
+    sample:[["T1",1,4],["T2",3,5],["T3",0,6],["T4",5,7],["T5",3,9],["T6",5,9],["T7",6,10],["T8",8,11],["T9",8,12],["T10",2,14],["T11",12,16]]},
+  wis:{label:"Weighted intervals",title:"Weighted Interval Scheduling",tech:"Dynamic programming",time:"O(n log n)",
+    blurb:"Jobs now carry profits, so the greedy rule fails. For each job, choose the better of: take it (its profit plus the best result among earlier compatible jobs) or skip it.",
+    cols:[{k:"id",label:"Job",t:"text"},{k:"s",label:"Start",t:"number"},{k:"e",label:"End",t:"number"},{k:"p",label:"Profit",t:"number"}],prefix:"J",
+    sample:[["J1",1,3,5],["J2",2,5,6],["J3",4,6,5],["J4",6,7,4],["J5",5,8,11],["J6",7,9,2]]}
+};
+const data={};let mode="seq";
+for(const m in MODES)data[m]=MODES[m].sample.map(r=>[...r]);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+
+function renderTabs(){
+  $("tabs").innerHTML=Object.keys(MODES).map(m=>`<button class="tab" role="tab" aria-selected="${m===mode}" data-mode="${m}">${MODES[m].label}</button>`).join("");
+}
+function renderIntro(){
+  const M=MODES[mode];
+  $("intro").innerHTML=`<h2>${M.title}</h2><div>${M.blurb}</div><div class="tags"><span class="tag">${M.tech}</span><span class="tag">Time ${M.time}</span></div>`;
+}
+function renderTable(){
+  const M=MODES[mode];
+  let h="<table><thead><tr>"+M.cols.map(c=>`<th>${c.label}</th>`).join("")+"<th></th></tr></thead><tbody>";
+  data[mode].forEach((row,r)=>{
+    h+="<tr>"+M.cols.map((c,ci)=>`<td><input data-r="${r}" data-c="${ci}" type="${c.t==="number"?"number":"text"}" ${c.t==="number"?'inputmode="numeric" step="1"':""} value="${esc(row[ci])}" aria-label="${c.label}"></td>`).join("")+`<td><button class="x" data-del="${r}" aria-label="Delete job">×</button></td></tr>`;
+  });
+  $("tableWrap").innerHTML=h+"</tbody></table>";
+}
+function parseRows(){
+  const M=MODES[mode],ok=[],bad=[];
+  data[mode].forEach((row,r)=>{
+    const id=String(row[0]).trim();
+    const nums=row.slice(1).map(v=>v===""?NaN:Number(v));
+    let valid=id&&nums.every(Number.isInteger);
+    if(valid){
+      if(mode==="seq"){const [d,p]=nums;valid=d>=1&&d<=200&&p>=0;if(valid)ok.push({id,d,p});}
+      else if(mode==="act"){const [s,e]=nums;valid=e>s;if(valid)ok.push({id,s,e,p:1});}
+      else{const [s,e,p]=nums;valid=e>s&&p>=0;if(valid)ok.push({id,s,e,p});}
+    }
+    if(!valid)bad.push(id||`row ${r+1}`);
+  });
+  return {ok,bad};
+}
+function stat(v,l){return `<div class="stat"><b>${v}</b><span>${l}</span></div>`;}
+
+function ganttIntervals(all,chosen){
+  const set=new Set(chosen);
+  const rows=[...all].sort((a,b)=>a.s-b.s||a.e-b.e);
+  const min=Math.min(...rows.map(v=>v.s)),max=Math.max(...rows.map(v=>v.e));
+  const L=48,W=640,pw=W-L-12,rh=26,top=22,H=top+rows.length*rh+6;
+  const sc=x=>L+(x-min)/(max-min)*pw;
+  const span=max-min,step=span<=20?1:Math.ceil(span/20);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Schedule chart">`;
+  for(let t=min;t<=max;t+=step){const x=sc(t);s+=`<line class="grid" x1="${x}" x2="${x}" y1="${top-4}" y2="${H-4}"/><text class="tick" x="${x}" y="12" text-anchor="middle">${t}</text>`;}
+  rows.forEach((v,i)=>{
+    const y=top+i*rh,on=set.has(v),x1=sc(v.s),w=Math.max(sc(v.e)-x1,3);
+    s+=`<text x="${L-6}" y="${y+rh/2+4}" text-anchor="end">${esc(v.id)}</text>`;
+    s+=`<rect class="bar ${on?"on":"off"}" x="${x1}" y="${y+3}" width="${w}" height="${rh-6}" rx="4"/>`;
+    if(mode==="wis"&&w>26)s+=`<text class="bar-label ${on?"on":"off"}" x="${x1+w/2}" y="${y+rh/2+4}" text-anchor="middle">${v.p}</text>`;
+  });
+  return s+"</svg>";
+}
+function ganttSeq(r){
+  const n=r.maxS,W=640,L=6,pw=W-2*L,bw=Math.min(96,pw/n),H=70;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Slot chart">`;
+  for(let k=1;k<=n;k++){
+    const x=L+(k-1)*bw,j=r.slots[k];
+    s+=`<rect class="bar ${j?"on":"empty"}" x="${x}" y="8" width="${bw-6}" height="36" rx="6"/>`;
+    if(j){s+=`<text class="bar-label on" x="${x+(bw-6)/2}" y="24" text-anchor="middle">${esc(j.id)}</text>`;
+      if(bw>=40)s+=`<text class="bar-label on" x="${x+(bw-6)/2}" y="39" text-anchor="middle">${j.p}</text>`;}
+    s+=`<text class="tick" x="${x+(bw-6)/2}" y="60" text-anchor="middle">slot ${k}</text>`;
+  }
+  return s+"</svg>";
+}
+function legend(items){
+  return items.map(([c,t])=>`<span><i class="dot" style="background:${c}"></i>${t}</span>`).join("");
+}
+
+function render(){
+  const {ok,bad}=parseRows();
+  $("warn").textContent=bad.length?`Ignored invalid row(s): ${bad.join(", ")}. Use whole numbers; end must be after start; deadlines 1 to 200.`:"";
+  const extra=$("extra");extra.hidden=true;extra.innerHTML="";
+  if(!ok.length){$("stats").innerHTML="";$("chart").innerHTML='<p class="sub">Add at least one valid job.</p>';$("legend").innerHTML="";$("log").innerHTML="";return;}
+  if(mode==="seq"){
+    const r=runSeq(ok);
+    $("stats").innerHTML=stat(r.total,"Total profit")+stat(r.count,"Jobs scheduled")+stat(r.rejected.length,"Jobs rejected")+stat(r.maxS,"Time slots");
+    $("chart").innerHTML=ganttSeq(r);
+    $("legend").innerHTML=legend([["var(--accent)","Scheduled job (id and profit)"]]);
+    if(r.rejected.length){extra.hidden=false;extra.innerHTML=`<h2>Rejected jobs</h2><div class="chips">${r.rejected.map(j=>`<span class="chip">${esc(j.id)}</span>`).join("")}</div>`;}
+    $("log").innerHTML=r.log.map(l=>`<li>${esc(l)}</li>`).join("");
+  }else if(mode==="act"){
+    const r=runAct(ok);
+    $("stats").innerHTML=stat(r.chosen.length,"Jobs selected")+stat(ok.length-r.chosen.length,"Jobs skipped");
+    $("chart").innerHTML=ganttIntervals(ok,r.chosen);
+    $("legend").innerHTML=legend([["var(--accent)","Selected"],["var(--skip)","Skipped"]]);
+    $("log").innerHTML=r.log.map(l=>`<li>${esc(l)}</li>`).join("");
+  }else{
+    const r=runWis(ok),g=runAct(ok);
+    $("stats").innerHTML=stat(r.total,"Best total profit")+stat(r.chosen.length,"Jobs selected")+stat(g.total,"Greedy-by-finish profit")+stat(r.total-g.total,"DP advantage");
+    $("chart").innerHTML=ganttIntervals(ok,r.chosen);
+    $("legend").innerHTML=legend([["var(--accent)","Selected (profit shown)"],["var(--skip)","Skipped"]]);
+    extra.hidden=false;
+    extra.innerHTML=`<h2>DP table</h2><div class="dp"><table><tr><th>i</th>${r.jobs.map((_,i)=>`<th>${i+1}</th>`).join("")}</tr><tr><th>job</th>${r.jobs.map(j=>`<td>${esc(j.id)}</td>`).join("")}</tr><tr><th>p(i)</th>${r.p.map(v=>`<td>${v}</td>`).join("")}</tr><tr><th>dp[i]</th>${r.dp.slice(1).map(v=>`<td>${v}</td>`).join("")}</tr></table></div><p class="sub">p(i) counts the earlier jobs that finish before job i starts. Greedy-by-finish ignores profits, which is why it can lose to DP.</p>`;
+    $("log").innerHTML=r.log.map(l=>`<li>${esc(l)}</li>`).join("");
+  }
+}
+
+function setMode(m){mode=m;renderTabs();renderIntro();renderTable();render();}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-mode]");if(t)return setMode(t.dataset.mode);
+  const d=e.target.closest("[data-del]");if(d){data[mode].splice(+d.dataset.del,1);renderTable();render();}
+});
+document.addEventListener("input",e=>{
+  const i=e.target;if(i.dataset.r===undefined)return;
+  data[mode][+i.dataset.r][+i.dataset.c]=i.value;render();
+});
+$("add").onclick=()=>{
+  const M=MODES[mode],n=data[mode].length+1;
+  const id=mode==="seq"?String.fromCharCode(64+((n-1)%26)+1):M.prefix+n;
+  const row=mode==="seq"?[id,2,20]:mode==="act"?[id,0,2]:[id,0,2,5];
+  data[mode].push(row);renderTable();render();
+};
+$("rand").onclick=()=>{
+  const rows=[];
+  if(mode==="seq")for(let i=0;i<8;i++)rows.push([String.fromCharCode(65+i),rnd(1,5),rnd(2,20)*5]);
+  else if(mode==="act")for(let i=0;i<10;i++){const s=rnd(0,14);rows.push(["T"+(i+1),s,s+rnd(1,5)]);}
+  else for(let i=0;i<8;i++){const s=rnd(0,12);rows.push(["J"+(i+1),s,s+rnd(1,5),rnd(1,15)]);}
+  data[mode]=rows;renderTable();render();
+};
+$("reset").onclick=()=>{data[mode]=MODES[mode].sample.map(r=>[...r]);renderTable();render();};
+setMode("seq");
+</script>
+</body>
+</html>

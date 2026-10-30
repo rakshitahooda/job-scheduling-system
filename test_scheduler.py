@@ -1,0 +1,125 @@
+"""Unit tests, including brute-force cross-checks on random inputs."""
+
+import itertools
+import random
+import unittest
+
+from scheduler import (
+    Interval,
+    Job,
+    activity_selection,
+    job_sequencing,
+    weighted_interval_scheduling,
+)
+
+
+def overlaps(a: Interval, b: Interval) -> bool:
+    return a.start < b.end and b.start < a.end
+
+
+def brute_best_profit(ivs):
+    best = 0
+    for r in range(len(ivs) + 1):
+        for combo in itertools.combinations(ivs, r):
+            if all(not overlaps(a, b) for a, b in itertools.combinations(combo, 2)):
+                best = max(best, sum(i.profit for i in combo))
+    return best
+
+
+def brute_best_count(ivs):
+    best = 0
+    for r in range(len(ivs) + 1):
+        for combo in itertools.combinations(ivs, r):
+            if all(not overlaps(a, b) for a, b in itertools.combinations(combo, 2)):
+                best = max(best, r)
+    return best
+
+
+def brute_job_sequencing(jobs):
+    best = 0
+    for r in range(len(jobs) + 1):
+        for combo in itertools.combinations(jobs, r):
+            ordered = sorted(combo, key=lambda j: j.deadline)
+            if all(j.deadline >= pos for pos, j in enumerate(ordered, start=1)):
+                best = max(best, sum(j.profit for j in combo))
+    return best
+
+
+class JobSequencingTests(unittest.TestCase):
+    def test_textbook_example(self):
+        jobs = [Job("A", 2, 100), Job("B", 1, 19), Job("C", 2, 27),
+                Job("D", 1, 25), Job("E", 3, 15)]
+        schedule, profit = job_sequencing(jobs)
+        self.assertEqual(profit, 142)
+        self.assertEqual([j.id for j in schedule], ["C", "A", "E"])
+
+    def test_empty(self):
+        self.assertEqual(job_sequencing([]), ([], 0))
+
+    def test_random_matches_brute_force(self):
+        rng = random.Random(1)
+        for _ in range(200):
+            n = rng.randint(1, 9)
+            jobs = [Job(str(i), rng.randint(1, 6), rng.randint(1, 50)) for i in range(n)]
+            schedule, profit = job_sequencing(jobs)
+            self.assertEqual(profit, brute_job_sequencing(jobs))
+            self.assertEqual(profit, sum(j.profit for j in schedule))
+            for pos, j in enumerate(schedule, start=1):  # feasibility
+                self.assertLessEqual(pos, j.deadline + len(schedule))
+            slots = sorted(j.deadline for j in schedule)
+            self.assertTrue(all(d >= k for k, d in enumerate(slots, start=1)))
+
+
+class ActivitySelectionTests(unittest.TestCase):
+    def test_example(self):
+        ivs = [Interval("a", 1, 4), Interval("b", 3, 5), Interval("c", 0, 6),
+               Interval("d", 5, 7), Interval("e", 8, 9)]
+        self.assertEqual([i.id for i in activity_selection(ivs)], ["a", "d", "e"])
+
+    def test_touching_intervals_allowed(self):
+        ivs = [Interval("a", 0, 2), Interval("b", 2, 4)]
+        self.assertEqual(len(activity_selection(ivs)), 2)
+
+    def test_random_matches_brute_force(self):
+        rng = random.Random(2)
+        for _ in range(200):
+            ivs = []
+            for i in range(rng.randint(1, 9)):
+                s = rng.randint(0, 15)
+                ivs.append(Interval(str(i), s, s + rng.randint(1, 6)))
+            chosen = activity_selection(ivs)
+            self.assertEqual(len(chosen), brute_best_count(ivs))
+
+    def test_invalid_interval(self):
+        with self.assertRaises(ValueError):
+            Interval("bad", 5, 5)
+
+
+class WeightedIntervalTests(unittest.TestCase):
+    def test_example(self):
+        ivs = [Interval("J1", 1, 3, 5), Interval("J2", 2, 5, 6),
+               Interval("J3", 4, 6, 5), Interval("J4", 6, 7, 4),
+               Interval("J5", 5, 8, 11), Interval("J6", 7, 9, 2)]
+        chosen, profit = weighted_interval_scheduling(ivs)
+        self.assertEqual(profit, 17)
+        self.assertEqual([i.id for i in chosen], ["J2", "J5"])
+
+    def test_empty(self):
+        self.assertEqual(weighted_interval_scheduling([]), ([], 0))
+
+    def test_random_matches_brute_force(self):
+        rng = random.Random(3)
+        for _ in range(200):
+            ivs = []
+            for i in range(rng.randint(1, 9)):
+                s = rng.randint(0, 15)
+                ivs.append(Interval(str(i), s, s + rng.randint(1, 6), rng.randint(1, 30)))
+            chosen, profit = weighted_interval_scheduling(ivs)
+            self.assertEqual(profit, brute_best_profit(ivs))
+            self.assertEqual(profit, sum(i.profit for i in chosen))
+            for a, b in itertools.combinations(chosen, 2):
+                self.assertFalse(overlaps(a, b))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,17 @@
+{
+  "jobs": [
+    {"id": "A", "deadline": 2, "profit": 100},
+    {"id": "B", "deadline": 1, "profit": 19},
+    {"id": "C", "deadline": 2, "profit": 27},
+    {"id": "D", "deadline": 1, "profit": 25},
+    {"id": "E", "deadline": 3, "profit": 15}
+  ],
+  "intervals": [
+    {"id": "J1", "start": 1, "end": 3, "profit": 5},
+    {"id": "J2", "start": 2, "end": 5, "profit": 6},
+    {"id": "J3", "start": 4, "end": 6, "profit": 5},
+    {"id": "J4", "start": 6, "end": 7, "profit": 4},
+    {"id": "J5", "start": 5, "end": 8, "profit": 11},
+    {"id": "J6", "start": 7, "end": 9, "profit": 2}
+  ]
+}

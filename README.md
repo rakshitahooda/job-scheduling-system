@@ -1,0 +1,101 @@
+# Job Scheduling System
+
+An interactive implementation of classic job scheduling algorithms using Python and JavaScript.
+
+Explore how greedy algorithms and dynamic programming solve scheduling problems, compare their results, and visualise scheduling decisions through an interactive web interface.
+
+## Features
+
+- Three scheduling algorithms
+- Interactive browser-based interface
+- Dynamic job input and scheduling
+- Visual schedule representation
+- Step-by-step algorithm decisions
+- Command-line execution
+- Automated test suite
+
+## Algorithms
+
+| Algorithm | Approach | Time Complexity |
+|---|---|---|
+| Job Sequencing with Deadlines | Greedy + Disjoint Set | O(n log n) |
+| Activity Selection | Greedy | O(n log n) |
+| Weighted Interval Scheduling | Dynamic Programming + Binary Search | O(n log n) |
+
+## Preview
+
+![Job Sequencing Interface](screenshots/job-sequencing.png)
+
+## Project Structure
+
+```text
+job_scheduling/
+├── screenshots/
+├── web/
+│   └── index.html
+├── scheduler.py
+├── visualize.py
+├── main.py
+├── cli.py
+├── sample_data.json
+├── test_scheduler.py
+├── test_cli.py
+└── README.md
+```
+
+## Getting Started
+
+### Requirements
+
+- Python 3.11+
+- A modern web browser
+
+### Run the command-line demo
+
+```bash
+python main.py
+```
+
+### Run custom scheduling data
+
+```bash
+python cli.py sample_data.json
+```
+
+### Launch the interactive application
+
+Open `web/index.html` in your browser.
+
+### Run tests
+
+```bash
+python -m pytest -v
+```
+
+## Test Results
+
+- 15 automated tests passed using pytest.
+- 15 automated tests passed using unittest.
+- Includes example cases, edge cases and randomized comparisons against brute-force solutions.
+
+## Tech Stack
+
+- Python
+- JavaScript
+- HTML
+- CSS
+- Pytest
+- Git
+
+## Learning Outcomes
+
+- Implementing greedy algorithms
+- Understanding dynamic programming
+- Applying binary search and disjoint-set techniques
+- Analysing algorithmic time complexity
+- Building interactive algorithm visualisations
+- Writing and testing modular Python code
+
+---
+
+*Built as a Data Structures and Algorithms project.*
