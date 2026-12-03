@@ -24,13 +24,12 @@ Explore how greedy algorithms and dynamic programming solve scheduling problems,
 
 ## Preview
 
-![Job Sequencing Interface](screenshots/job-sequencing.png)
+This repository does not include a screenshot file. To see the interface, open [`web/index.html`](web/index.html) in a browser. The CLI demo also prints a text schedule and an ASCII Gantt chart from `visualize.py`, which is the simplest way to preview the result without a browser.
 
 ## Project Structure
 
 ```text
 job_scheduling/
-├── screenshots/
 ├── web/
 │   └── index.html
 ├── scheduler.py
@@ -69,8 +68,10 @@ Open `web/index.html` in your browser.
 ### Run tests
 
 ```bash
-python -m pytest -v
+python -m unittest discover -v
 ```
+
+If pytest is installed, `python -m pytest -v` also collects the same unittest suites.
 
 ## Test Results
 
