@@ -61,6 +61,16 @@ python main.py
 python cli.py sample_data.json
 ```
 
+By default `cli.py` runs all three algorithms. Pass `--algo` to run just one:
+
+```bash
+python cli.py sample_data.json --algo sequencing
+python cli.py sample_data.json --algo activity
+python cli.py sample_data.json --algo weighted
+```
+
+Accepted values are `all` (the default), `sequencing`, `activity`, and `weighted`. For the shipped `sample_data.json`, sequencing selects `C -> A -> E` (profit 142), activity selects 4 intervals, and weighted selects `J2, J5` (profit 17).
+
 ### Launch the interactive application
 
 Open `web/index.html` in your browser.
