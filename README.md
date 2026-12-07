@@ -110,3 +110,6 @@ If pytest is installed, `python -m pytest -v` also collects the same unittest su
 ---
 
 *Built as a Data Structures and Algorithms project.*
+## License
+
+This project is released under the MIT License. See [LICENSE](LICENSE) for details. Test results and usage are described above; run `python -m unittest discover -v` from the repository root to run the suite.
