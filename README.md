@@ -1,5 +1,7 @@
 # Job Scheduling System
 
+[![Checks](https://github.com/rakshitahooda/job-scheduling-system/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/rakshitahooda/job-scheduling-system/actions/workflows/checks.yml)
+
 An interactive implementation of classic job scheduling algorithms using Python and JavaScript.
 
 Explore how greedy algorithms and dynamic programming solve scheduling problems, compare their results, and visualise scheduling decisions through an interactive web interface.
@@ -110,6 +112,7 @@ If pytest is installed, `python -m pytest -v` also collects the same unittest su
 ---
 
 *Built as a Data Structures and Algorithms project.*
+
 ## License
 
 This project is released under the MIT License. See [LICENSE](LICENSE) for details. Test results and usage are described above; run `python -m unittest discover -v` from the repository root to run the suite.
