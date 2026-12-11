@@ -73,6 +73,24 @@ python cli.py sample_data.json --algo weighted
 
 Accepted values are `all` (the default), `sequencing`, `activity`, and `weighted`. For the shipped `sample_data.json`, sequencing selects `C -> A -> E` (profit 142), activity selects 4 intervals, and weighted selects `J2, J5` (profit 17).
 
+### Example output
+
+Running `python cli.py sample_data.json` on the shipped sample data prints:
+
+```text
+Job Sequencing with Deadlines
+  Schedule: C -> A -> E
+  Total profit: 142
+
+Activity Selection
+  Selected 4 jobs
+
+Weighted Interval Scheduling
+  Selected: J2, J5  (profit 17)
+```
+
+The full command also prints an ASCII Gantt chart for each interval algorithm. Use `--algo sequencing`, `--algo activity` or `--algo weighted` to print only one algorithm.
+
 ### Launch the interactive application
 
 Open `web/index.html` in your browser.
