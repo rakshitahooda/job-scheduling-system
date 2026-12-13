@@ -73,6 +73,30 @@ python cli.py sample_data.json --algo weighted
 
 Accepted values are `all` (the default), `sequencing`, `activity`, and `weighted`. For the shipped `sample_data.json`, sequencing selects `C -> A -> E` (profit 142), activity selects 4 intervals, and weighted selects `J2, J5` (profit 17).
 
+### Custom data format
+
+`cli.py` reads one JSON object with two optional top level lists. Omit a list to skip that problem; a file with neither list prints `Nothing to run: check the JSON keys 'jobs' and 'intervals'.`
+
+- `jobs` entries need `id`, `deadline` and `profit`. Each job takes one unit slot and must finish by its deadline; jobs with a deadline below 1 are skipped. Values are converted with `int(...)`, so quoted numbers also work.
+- `intervals` entries need `id`, `start` and `end`, and may include `profit` (default 1). An interval occupies `[start, end)`, so one interval ending at 2 and another starting at 2 do not overlap. An end at or before the start raises a `ValueError`.
+
+A minimal file with two jobs and two touching intervals:
+
+```json
+{
+  "jobs": [
+    {"id": "X", "deadline": 1, "profit": 10},
+    {"id": "Y", "deadline": 2, "profit": 5}
+  ],
+  "intervals": [
+    {"id": "M", "start": 1, "end": 2, "profit": 3},
+    {"id": "N", "start": 2, "end": 4}
+  ]
+}
+```
+
+Running `python cli.py <that-file>` prints schedule `X -> Y` with total profit 15 for sequencing, selects 2 jobs for activity selection, and selects `M, N` with profit 4 for weighted scheduling (N uses the default profit of 1).
+
 ### Example output
 
 Running `python cli.py sample_data.json` on the shipped sample data prints:
