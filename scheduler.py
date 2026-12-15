@@ -21,6 +21,14 @@ class Job:
     deadline: int
     profit: int
 
+    def __post_init__(self):
+        for name in ("deadline", "profit"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"Job {self.id}: {name} must be an integer")
+        if self.deadline < 0:
+            raise ValueError(f"Job {self.id}: deadline must be at least 0")
+
 
 @dataclass(frozen=True)
 class Interval:
@@ -31,6 +39,10 @@ class Interval:
     profit: int = 1
 
     def __post_init__(self):
+        for name in ("start", "end", "profit"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"Interval {self.id}: {name} must be an integer")
         if self.end <= self.start:
             raise ValueError(f"Interval {self.id}: end must be greater than start")
 
@@ -68,7 +80,9 @@ def job_sequencing(jobs: List[Job]) -> Tuple[List[Job], int]:
     slots: List[Job | None] = [None] * (max_slot + 1)
     total = 0
     for job in sorted(jobs, key=lambda j: j.profit, reverse=True):
-        if job.deadline < 1:
+        # A maximizer never schedules a job that earns nothing: a zero or
+        # negative profit job would only waste a slot or lower the total.
+        if job.deadline < 1 or job.profit <= 0:
             continue
         slot = dsu.find(min(job.deadline, max_slot))
         if slot > 0:

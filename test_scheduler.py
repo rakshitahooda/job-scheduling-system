@@ -56,6 +56,18 @@ class JobSequencingTests(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(job_sequencing([]), ([], 0))
 
+    def test_nonpositive_profit_jobs_are_never_scheduled(self):
+        jobs = [Job("loss", 2, -50), Job("free", 1, 0), Job("good", 1, 10)]
+        schedule, profit = job_sequencing(jobs)
+        self.assertEqual([j.id for j in schedule], ["good"])
+        self.assertEqual(profit, 10)
+        self.assertEqual(job_sequencing([Job("loss", 2, -50)]), ([], 0))
+
+    def test_job_rejects_non_integer_or_negative_deadline(self):
+        for deadline, profit in ((True, 10), (1.5, 10), ("2", 10), (-1, 10), (2, 10.0)):
+            with self.assertRaises(ValueError):
+                Job("bad", deadline, profit)
+
     def test_random_matches_brute_force(self):
         rng = random.Random(1)
         for _ in range(200):
@@ -93,6 +105,11 @@ class ActivitySelectionTests(unittest.TestCase):
     def test_invalid_interval(self):
         with self.assertRaises(ValueError):
             Interval("bad", 5, 5)
+
+    def test_interval_rejects_non_integer_fields(self):
+        for args in ((0.0, 2, 1), (0, 2, True), (0, "2", 1)):
+            with self.assertRaises(ValueError):
+                Interval("bad", *args)
 
 
 class WeightedIntervalTests(unittest.TestCase):
