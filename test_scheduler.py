@@ -138,5 +138,39 @@ class WeightedIntervalTests(unittest.TestCase):
                 self.assertFalse(overlaps(a, b))
 
 
+
+
+class IdValidationTests(unittest.TestCase):
+    def test_job_rejects_blank_or_non_string_id(self):
+        for bad_id in ("", "   ", 7, None, True):
+            with self.assertRaises(ValueError):
+                Job(bad_id, 1, 10)
+
+    def test_interval_rejects_blank_or_non_string_id(self):
+        for bad_id in ("", "  ", 3.5, None):
+            with self.assertRaises(ValueError):
+                Interval(bad_id, 0, 1)
+
+    def test_job_sequencing_rejects_duplicate_ids(self):
+        jobs = [Job("A", 2, 10), Job("A", 1, 20)]
+        with self.assertRaisesRegex(ValueError, "duplicate job id"):
+            job_sequencing(jobs)
+
+    def test_activity_selection_rejects_duplicate_ids(self):
+        ivs = [Interval("x", 0, 1), Interval("x", 2, 3)]
+        with self.assertRaisesRegex(ValueError, "duplicate interval id"):
+            activity_selection(ivs)
+
+    def test_weighted_interval_scheduling_rejects_duplicate_ids(self):
+        ivs = [Interval("x", 0, 1, 5), Interval("x", 2, 3, 5)]
+        with self.assertRaisesRegex(ValueError, "duplicate interval id"):
+            weighted_interval_scheduling(ivs)
+
+    def test_same_id_across_job_and_interval_problems_is_fine(self):
+        # Uniqueness is per input list, not global across problem types.
+        self.assertEqual(job_sequencing([Job("A", 1, 5)])[1], 5)
+        self.assertEqual(weighted_interval_scheduling([Interval("A", 0, 1, 5)])[1], 5)
+
+
 if __name__ == "__main__":
     unittest.main()
