@@ -166,6 +166,24 @@ class IdValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate interval id"):
             weighted_interval_scheduling(ivs)
 
+    def test_schedulers_reject_wrong_typed_inputs(self):
+        job = Job("A", 1, 5)
+        interval = Interval("A", 0, 1, 5)
+        with self.assertRaisesRegex(ValueError, "iterable of Job values"):
+            job_sequencing(None)
+        with self.assertRaisesRegex(ValueError, "iterable of Job values"):
+            job_sequencing("A")
+        with self.assertRaisesRegex(ValueError, "must be Job values"):
+            job_sequencing([interval])
+        with self.assertRaisesRegex(ValueError, "must be Job values"):
+            job_sequencing([job, "B"])
+        with self.assertRaisesRegex(ValueError, "iterable of Interval values"):
+            activity_selection(7)
+        with self.assertRaisesRegex(ValueError, "must be Interval values"):
+            activity_selection([job])
+        with self.assertRaisesRegex(ValueError, "must be Interval values"):
+            weighted_interval_scheduling([interval, None])
+
     def test_same_id_across_job_and_interval_problems_is_fine(self):
         # Uniqueness is per input list, not global across problem types.
         self.assertEqual(job_sequencing([Job("A", 1, 5)])[1], 5)
