@@ -56,6 +56,9 @@ def _require_unique_ids(items, kind, expected):
 
     Schedules are reported and joined by id, so each input list must hold
     only the dataclass type for its problem and ids must be unique in it.
+    Returns the inputs as a list: checking a one-shot iterable such as a
+    generator consumes it, so callers must reuse this list rather than
+    iterating the original argument again.
     """
     if items is None or isinstance(items, (str, bytes)):
         raise ValueError(f"{kind} inputs must be an iterable of {expected.__name__} values")
@@ -64,6 +67,7 @@ def _require_unique_ids(items, kind, expected):
     except TypeError:
         raise ValueError(f"{kind} inputs must be an iterable of {expected.__name__} values") from None
     seen = set()
+    collected = []
     for item in iterator:
         if not isinstance(item, expected):
             raise ValueError(
@@ -72,6 +76,8 @@ def _require_unique_ids(items, kind, expected):
         if item.id in seen:
             raise ValueError(f"duplicate {kind} id: {item.id}")
         seen.add(item.id)
+        collected.append(item)
+    return collected
 
 
 # --------------------------------------------------------------------------
@@ -100,7 +106,7 @@ def job_sequencing(jobs: List[Job]) -> Tuple[List[Job], int]:
     Greedy: take jobs in decreasing profit and place each in the latest free
     slot on or before its deadline.  Returns (schedule ordered by slot, profit).
     """
-    _require_unique_ids(jobs, "job", Job)
+    jobs = _require_unique_ids(jobs, "job", Job)
     if not jobs:
         return [], 0
     max_slot = max(j.deadline for j in jobs)
@@ -125,7 +131,7 @@ def job_sequencing(jobs: List[Job]) -> Tuple[List[Job], int]:
 # --------------------------------------------------------------------------
 def activity_selection(intervals: List[Interval]) -> List[Interval]:
     """Maximum number of mutually non-overlapping intervals (earliest finish)."""
-    _require_unique_ids(intervals, "interval", Interval)
+    intervals = _require_unique_ids(intervals, "interval", Interval)
     chosen: List[Interval] = []
     last_end = float("-inf")
     for iv in sorted(intervals, key=lambda i: (i.end, i.start)):
@@ -144,7 +150,7 @@ def weighted_interval_scheduling(intervals: List[Interval]) -> Tuple[List[Interv
     dp[i] = max(dp[i-1], profit_i + dp[p(i)]) where p(i) is the number of
     intervals (in end-time order) that finish no later than interval i starts.
     """
-    _require_unique_ids(intervals, "interval", Interval)
+    intervals = _require_unique_ids(intervals, "interval", Interval)
     if not intervals:
         return [], 0
     jobs = sorted(intervals, key=lambda i: (i.end, i.start))

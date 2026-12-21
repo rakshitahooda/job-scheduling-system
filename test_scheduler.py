@@ -190,5 +190,23 @@ class IdValidationTests(unittest.TestCase):
         self.assertEqual(weighted_interval_scheduling([Interval("A", 0, 1, 5)])[1], 5)
 
 
+    def test_schedulers_accept_one_shot_iterables(self):
+        # A generator is consumed by the uniqueness check, so the
+        # schedulers must work from the materialized list, not re-iterate.
+        jobs = (job for job in [Job("A", 2, 10), Job("B", 1, 20)])
+        scheduled, profit = job_sequencing(jobs)
+        self.assertEqual(([job.id for job in scheduled], profit), (["B", "A"], 30))
+
+        intervals = (iv for iv in [Interval("x", 0, 1, 5), Interval("y", 1, 2, 7)])
+        self.assertEqual([iv.id for iv in activity_selection(intervals)], ["x", "y"])
+
+        intervals = (iv for iv in [Interval("x", 0, 1, 5), Interval("y", 1, 2, 7)])
+        chosen, profit = weighted_interval_scheduling(intervals)
+        self.assertEqual((profit, [iv.id for iv in chosen]), (12, ["x", "y"]))
+
+        with self.assertRaisesRegex(ValueError, "must be Job values"):
+            job_sequencing(job for job in [Job("A", 1, 5), "B"])
+
+
 if __name__ == "__main__":
     unittest.main()
