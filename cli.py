@@ -20,15 +20,46 @@ from scheduler import (
 from visualize import ascii_gantt
 
 
+ALGORITHMS = ("all", "sequencing", "activity", "weighted")
+
+
+def _int_field(entry: Dict, field: str) -> int:
+    """Return a JSON integer field, refusing silent coercion.
+
+    int() on a float truncates (2.9 becomes 2) and on a string accepts
+    text numbers, so a malformed file could schedule different data than
+    the one written. Only real JSON integers are accepted here.
+    """
+    if field not in entry:
+        raise ValueError(f"entry is missing required field {field!r}")
+    value = entry[field]
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"field {field!r} must be an integer")
+    return value
+
+
+def _entry_id(entry) -> str:
+    if not isinstance(entry, dict):
+        raise ValueError("jobs and intervals entries must be objects")
+    if "id" not in entry:
+        raise ValueError("entry is missing required field 'id'")
+    return entry["id"]
+
+
 def run(data: Dict, algo: str = "all") -> str:
+    if algo not in ALGORITHMS:
+        raise ValueError(f"unknown algorithm {algo!r}: use one of {', '.join(ALGORITHMS)}")
+    if not isinstance(data, dict):
+        raise ValueError("data must be an object with 'jobs' and/or 'intervals' keys")
     out = []
     if algo in ("all", "sequencing") and data.get("jobs"):
-        jobs = [Job(j["id"], int(j["deadline"]), int(j["profit"])) for j in data["jobs"]]
+        jobs = [Job(_entry_id(j), _int_field(j, "deadline"), _int_field(j, "profit")) for j in data["jobs"]]
         schedule, profit = job_sequencing(jobs)
         out.append("Job Sequencing with Deadlines")
         out.append("  Schedule: " + " -> ".join(j.id for j in schedule))
         out.append(f"  Total profit: {profit}")
-    ivs = [Interval(i["id"], int(i["start"]), int(i["end"]), int(i.get("profit", 1)))
+    ivs = [Interval(_entry_id(i), _int_field(i, "start"), _int_field(i, "end"),
+                     _int_field(i, "profit") if "profit" in i else 1)
            for i in data.get("intervals", [])]
     if algo in ("all", "activity") and ivs:
         chosen = activity_selection(ivs)

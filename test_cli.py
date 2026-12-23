@@ -28,6 +28,29 @@ class CliTests(unittest.TestCase):
     def test_empty_input(self):
         self.assertIn("Nothing to run", run({}))
 
+    def test_unknown_algorithm_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unknown algorithm"):
+            run(self.data, "bogus")
+
+    def test_non_object_data_rejected(self):
+        for bad in (None, [], "jobs", 42):
+            with self.assertRaisesRegex(ValueError, "data must be an object"):
+                run(bad)
+
+    def test_non_integer_fields_rejected_without_coercion(self):
+        bad_jobs = [
+            {"jobs": [{"id": "A", "deadline": 2.9, "profit": 5}]},
+            {"jobs": [{"id": "A", "deadline": "2", "profit": 5}]},
+            {"jobs": [{"id": "A", "deadline": 2, "profit": True}]},
+            {"jobs": [{"deadline": 2, "profit": 5}]},
+            {"jobs": [{"id": "A", "profit": 5}]},
+            {"jobs": ["not-an-object"]},
+            {"intervals": [{"id": "I", "start": 0.5, "end": 2}]},
+        ]
+        for bad in bad_jobs:
+            with self.assertRaises(ValueError):
+                run(bad)
+
 
 class GanttTests(unittest.TestCase):
     def test_marks_selected(self):
