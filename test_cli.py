@@ -62,6 +62,21 @@ class GanttTests(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(ascii_gantt([]), "(no jobs)")
 
+    def test_gantt_rejects_bad_width_and_wrong_types(self):
+        ivs = [Interval("a", 0, 4)]
+        for bad_width in (0, -1, 7, True, 1.5, "48", None):
+            with self.assertRaisesRegex(ValueError, "width must be"):
+                ascii_gantt(ivs, [], width=bad_width)
+        for bad in (None, "a", 7, ["not-an-interval"]):
+            with self.assertRaisesRegex(ValueError, "intervals must"):
+                ascii_gantt(bad)
+        for bad in (None, "a", 7, ["not-an-interval"]):
+            with self.assertRaisesRegex(ValueError, "chosen must"):
+                ascii_gantt(ivs, bad)
+        # One-shot iterables still work and materialize once.
+        text = ascii_gantt(iter(ivs), iter([ivs[0]]))
+        self.assertIn("* = selected", text)
+
 
 if __name__ == "__main__":
     unittest.main()

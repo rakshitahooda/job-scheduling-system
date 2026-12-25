@@ -8,7 +8,25 @@ from scheduler import Interval
 
 
 def ascii_gantt(intervals: List[Interval], chosen: Iterable[Interval] = (), width: int = 48) -> str:
-    """Draw intervals as bars. Chosen ones are solid (█), the rest light (░)."""
+    """Draw intervals as bars. Chosen ones are solid, the rest light."""
+    if isinstance(width, bool) or not isinstance(width, int) or width < 8:
+        raise ValueError("width must be an integer of at least 8")
+    if intervals is None or isinstance(intervals, (str, bytes)):
+        raise ValueError("intervals must be an iterable of Interval values")
+    try:
+        intervals = list(intervals)
+    except TypeError:
+        raise ValueError("intervals must be an iterable of Interval values") from None
+    if any(not isinstance(iv, Interval) for iv in intervals):
+        raise ValueError("intervals must contain only Interval values")
+    if chosen is None or isinstance(chosen, (str, bytes)):
+        raise ValueError("chosen must be an iterable of Interval values")
+    try:
+        chosen = list(chosen)
+    except TypeError:
+        raise ValueError("chosen must be an iterable of Interval values") from None
+    if any(not isinstance(iv, Interval) for iv in chosen):
+        raise ValueError("chosen must contain only Interval values")
     if not intervals:
         return "(no jobs)"
     lo = min(i.start for i in intervals)
