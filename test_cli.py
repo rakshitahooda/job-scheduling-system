@@ -25,6 +25,14 @@ class CliTests(unittest.TestCase):
         self.assertIn("C -> A -> E", text)
         self.assertNotIn("Weighted", text)
 
+    def test_sequencing_run_ignores_intervals_section(self):
+        data = {"jobs": self.data["jobs"],
+                "intervals": [{"id": "bad", "start": "soon", "end": 2}]}
+        text = run(data, "sequencing")
+        self.assertIn("Total profit: 142", text)
+        with self.assertRaises(ValueError):
+            run(data, "activity")
+
     def test_empty_input(self):
         self.assertIn("Nothing to run", run({}))
 

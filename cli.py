@@ -58,9 +58,11 @@ def run(data: Dict, algo: str = "all") -> str:
         out.append("Job Sequencing with Deadlines")
         out.append("  Schedule: " + " -> ".join(j.id for j in schedule))
         out.append(f"  Total profit: {profit}")
-    ivs = [Interval(_entry_id(i), _int_field(i, "start"), _int_field(i, "end"),
-                     _int_field(i, "profit") if "profit" in i else 1)
-           for i in data.get("intervals", [])]
+    ivs = []
+    if algo in ("all", "activity", "weighted"):
+        ivs = [Interval(_entry_id(i), _int_field(i, "start"), _int_field(i, "end"),
+                         _int_field(i, "profit") if "profit" in i else 1)
+               for i in data.get("intervals", [])]
     if algo in ("all", "activity") and ivs:
         chosen = activity_selection(ivs)
         out.append("\nActivity Selection")
