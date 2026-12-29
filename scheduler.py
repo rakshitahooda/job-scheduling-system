@@ -109,7 +109,10 @@ def job_sequencing(jobs: List[Job]) -> Tuple[List[Job], int]:
     jobs = _require_unique_ids(jobs, "job", Job)
     if not jobs:
         return [], 0
-    max_slot = max(j.deadline for j in jobs)
+    # At most len(jobs) jobs can ever be scheduled, so slots past that count
+    # are never usable: capping the slot space there keeps a huge deadline
+    # from forcing a huge slot array, without changing the schedule or profit.
+    max_slot = min(max(j.deadline for j in jobs), len(jobs))
     dsu = _DSU(max_slot)
     slots: List[Job | None] = [None] * (max_slot + 1)
     total = 0

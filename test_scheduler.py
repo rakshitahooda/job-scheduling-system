@@ -53,6 +53,11 @@ class JobSequencingTests(unittest.TestCase):
         self.assertEqual(profit, 142)
         self.assertEqual([j.id for j in schedule], ["C", "A", "E"])
 
+    def test_huge_deadline_is_capped_to_job_count(self):
+        jobs = [Job("far", 10**9, 5), Job("soon", 1, 3)]
+        schedule, profit = job_sequencing(jobs)
+        self.assertEqual([j.id for j in schedule], ["soon", "far"])
+        self.assertEqual(profit, 8)
     def test_empty(self):
         self.assertEqual(job_sequencing([]), ([], 0))
 
