@@ -156,6 +156,16 @@ class IdValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Interval(bad_id, 0, 1)
 
+    def test_ids_reject_surrounding_whitespace(self):
+        for bad_id in (" A", "A ", " A "):
+            with self.assertRaisesRegex(ValueError, "whitespace"):
+                Job(bad_id, 1, 10)
+        for bad_id in (" x", "x ", " x "):
+            with self.assertRaisesRegex(ValueError, "whitespace"):
+                Interval(bad_id, 0, 1)
+        # Inner whitespace stays a valid, distinct id.
+        self.assertEqual(Job("A B", 1, 5).id, "A B")
+
     def test_job_sequencing_rejects_duplicate_ids(self):
         jobs = [Job("A", 2, 10), Job("A", 1, 20)]
         with self.assertRaisesRegex(ValueError, "duplicate job id"):

@@ -24,6 +24,8 @@ class Job:
     def __post_init__(self):
         if not isinstance(self.id, str) or not self.id.strip():
             raise ValueError("Job id must be a nonempty string")
+        if self.id != self.id.strip():
+            raise ValueError("Job id must not have leading or trailing whitespace")
         for name in ("deadline", "profit"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int):
@@ -43,6 +45,8 @@ class Interval:
     def __post_init__(self):
         if not isinstance(self.id, str) or not self.id.strip():
             raise ValueError("Interval id must be a nonempty string")
+        if self.id != self.id.strip():
+            raise ValueError("Interval id must not have leading or trailing whitespace")
         for name in ("start", "end", "profit"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int):
