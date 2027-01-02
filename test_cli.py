@@ -70,6 +70,19 @@ class GanttTests(unittest.TestCase):
     def test_empty(self):
         self.assertEqual(ascii_gantt([]), "(no jobs)")
 
+    def test_gantt_rejects_duplicate_and_foreign_chosen(self):
+        ivs = [Interval("a", 0, 4), Interval("b", 2, 6)]
+        with self.assertRaisesRegex(ValueError, "duplicate interval id"):
+            ascii_gantt([ivs[0], Interval("a", 5, 6)])
+        with self.assertRaisesRegex(ValueError, "duplicate chosen interval id"):
+            ascii_gantt(ivs, [ivs[0], ivs[0]])
+        with self.assertRaisesRegex(ValueError, "not in intervals"):
+            ascii_gantt(ivs, [Interval("z", 0, 1)])
+        with self.assertRaisesRegex(ValueError, "not in intervals"):
+            ascii_gantt([], [ivs[0]])
+        text = ascii_gantt(ivs, [ivs[1]])
+        self.assertEqual(sum(1 for l in text.splitlines() if "*|" in l), 1)
+
     def test_gantt_rejects_bad_width_and_wrong_types(self):
         ivs = [Interval("a", 0, 4)]
         for bad_width in (0, -1, 7, True, 1.5, "48", None):

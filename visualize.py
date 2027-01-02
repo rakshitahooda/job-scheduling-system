@@ -27,6 +27,21 @@ def ascii_gantt(intervals: List[Interval], chosen: Iterable[Interval] = (), widt
         raise ValueError("chosen must be an iterable of Interval values") from None
     if any(not isinstance(iv, Interval) for iv in chosen):
         raise ValueError("chosen must contain only Interval values")
+    # A chart joins intervals to chosen ones by id, so duplicate ids would
+    # mark the wrong bars and a chosen interval from another set would
+    # silently vanish: reject both, as the schedulers reject duplicates.
+    seen_ids = set()
+    for iv in intervals:
+        if iv.id in seen_ids:
+            raise ValueError(f"duplicate interval id: {iv.id}")
+        seen_ids.add(iv.id)
+    chosen_seen = set()
+    for iv in chosen:
+        if iv.id in chosen_seen:
+            raise ValueError(f"duplicate chosen interval id: {iv.id}")
+        chosen_seen.add(iv.id)
+        if iv.id not in seen_ids:
+            raise ValueError(f"chosen interval {iv.id!r} is not in intervals")
     if not intervals:
         return "(no jobs)"
     lo = min(i.start for i in intervals)
